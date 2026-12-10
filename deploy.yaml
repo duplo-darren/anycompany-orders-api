@@ -1,0 +1,5 @@
+name: orders-api
+module: app.main:app
+port: 8080
+healthPath: /healthz
+smoke: [/healthz, /orders]
