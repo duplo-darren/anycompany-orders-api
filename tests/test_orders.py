@@ -22,3 +22,15 @@ def test_create_validates():
     assert ok.status_code == 201 and ok.json()["total"] == "20.00"
     bad = client.post("/orders", json={"customer": "Test", "currency": "XXX", "lines": []})
     assert bad.status_code == 422
+
+
+def test_export_csv():
+    r = client.get("/orders/export", params={"placed_from": "2026-09-01", "placed_to": "2026-09-30"})
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    lines = r.text.strip().splitlines()
+    assert lines[0] == "id,placed_on,customer,currency,status,total" and len(lines) > 1
+
+
+def test_export_rejects_reversed_range():
+    r = client.get("/orders/export", params={"placed_from": "2026-10-01", "placed_to": "2026-09-01"})
+    assert r.status_code == 400

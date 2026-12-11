@@ -1,10 +1,13 @@
 """AnyCompany orders API."""
+import csv
+import io
 import json
 import logging
 import os
 from datetime import date
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import Response
 
 from app.models import Order, OrderCreate
 from app.store import STORE
@@ -31,6 +34,22 @@ def healthz() -> dict:
 @app.get("/orders", response_model=list[Order])
 def list_orders(status: str | None = None, placed_from: date | None = None, placed_to: date | None = None) -> list[Order]:
     return STORE.list(status=status, placed_from=placed_from, placed_to=placed_to)
+
+
+@app.get("/orders/export")
+def export_orders(placed_from: date = Query(...), placed_to: date = Query(...)) -> Response:
+    """CSV of orders placed in [placed_from, placed_to] for Finance (ANY-101)."""
+    if placed_to < placed_from:
+        raise HTTPException(status_code=400, detail="placed_to must be on or after placed_from")
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["id", "placed_on", "customer", "currency", "status", "total"])
+    rows = STORE.list(placed_from=placed_from, placed_to=placed_to)
+    for o in rows:
+        writer.writerow([o.id, o.placed_on.isoformat(), o.customer, o.currency, o.status, f"{o.total:.2f}"])
+    log.info("orders exported from=%s to=%s rows=%s", placed_from, placed_to, len(rows))
+    return Response(content=buf.getvalue(), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="orders-{placed_from}-{placed_to}.csv"'})
 
 
 @app.get("/orders/{order_id}", response_model=Order)
