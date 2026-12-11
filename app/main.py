@@ -7,6 +7,7 @@ from datetime import date
 from fastapi import FastAPI, HTTPException
 
 from app.models import Order, OrderCreate
+from app.pricing import RULES, discount_for
 from app.store import STORE
 
 
@@ -46,3 +47,13 @@ def create_order(body: OrderCreate) -> Order:
     order = STORE.create(body)
     log.info("order created id=%s customer=%s total=%s", order.id, order.customer, order.total)
     return order
+
+
+@app.get("/pricing/rules")
+def pricing_rules() -> dict:
+    return RULES
+
+
+@app.get("/pricing/discount")
+def pricing_discount(sku: str, quantity: int) -> dict:
+    return {"sku": sku, "quantity": quantity, "percent": str(discount_for(sku, quantity))}
