@@ -1,0 +1,5 @@
+# Volume discounts, highest matching percent wins.
+volume_discounts:
+  - { sku: ANL-PLAT, min_quantity: 3, percent: 5 }
+  - { sku: ANL-PLAT, min_quantity: 10, percent: 12 }
+  - { sku: "*", min_quantity: 25, percent: 15 }
